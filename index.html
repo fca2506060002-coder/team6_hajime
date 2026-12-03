@@ -6,119 +6,203 @@
   <title>イベント・模擬店運営タスク管理</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-50 text-slate-800">
-  <!-- 【エリアA】9. 急ぎ通知バナー用 -->
-  <div id="urgent-banner"></div>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
   <header class="bg-white border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-    <h1 class="font-bold text-lg">🎪 イベント運営タスク管理</h1>
+    <h1 class="font-bold text-lg">イベント・模擬店運営タスク管理</h1>
     <div class="flex items-center gap-2">
-      <!-- 2. 操作スタッフ切替 -->
-      <select id="current-user" onchange="render()" class="border rounded px-2 py-1 text-sm">
-        <option value="上田">操作: 上田</option>
-        <option value="髙野">操作: 髙野</option>
-        <option value="佐藤">操作: 高木</option>
-        <option value="鈴木">操作: 長友</option>
+      <label for="current-user" class="text-xs text-slate-500">操作ユーザー:</label>
+      <select id="current-user" onchange="render()" class="border rounded-lg px-2.5 py-1.5 text-sm bg-white">
+        <option value="上田">上田</option>
+        <option value="髙野">髙野</option>
+        <option value="スタッフA">長友</option>
+        <option value="スタッフB">高木</option>
       </select>
-      <!-- 8. 急ぎタスク即追加ボタン -->
-      <button onclick="openModal(true)" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm font-bold">
-        🚨 急ぎタスク即追加
-      </button>
-      <!-- 1. 通常タスク登録ボタン -->
-      <button onclick="openModal(false)" class="bg-indigo-600 text-white px-3 py-1.5 rounded text-sm font-bold">
+      <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-bold">
         ＋ 新規登録
       </button>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto p-4">
-    <!-- タブ切替 -->
-    <div class="flex gap-2 mb-4 border-b pb-2">
-      <button onclick="setTab('all')" id="tab-all" class="px-3 py-1 rounded font-bold bg-indigo-600 text-white">全体一覧</button>
-      <button onclick="setTab('mine')" id="tab-mine" class="px-3 py-1 rounded font-bold bg-white border">自分の担当分</button>
-      <button onclick="setTab('leader')" id="tab-leader" class="px-3 py-1 rounded font-bold bg-white border">📊 リーダー全体ビュー</button>
+  <main class="max-w-4xl mx-auto p-4">
+    <div class="flex items-center justify-between border-b pb-3 mb-4">
+      <div class="flex gap-2" role="tablist">
+        <button
+          id="tab-all"
+          onclick="setTab('all')"
+          class="px-4 py-1.5 rounded-lg text-sm font-bold bg-indigo-600 text-white transition"
+        >
+          全体
+        </button>
+        <button
+          id="tab-mine"
+          onclick="setTab('mine')"
+          class="px-4 py-1.5 rounded-lg text-sm font-bold bg-white border text-slate-700 hover:bg-slate-100 transition"
+        >
+          自分の担当分
+        </button>
+      </div>
+      <span id="task-count" class="text-xs text-slate-500"></span>
     </div>
 
-    <!-- メイン表示エリア -->
-    <div id="app-content"></div>
+    <div id="task-list"></div>
   </main>
 
-  <!-- 登録モーダル配置エリア -->
   <div id="modal-container"></div>
 
- <script>
-    const STAFF = ['未定', '上田', '髙野', '佐藤', '鈴木'];
-    let tasks = JSON.parse(localStorage.getItem('event_tasks') || '[]');
+  <script>
+    const STAFF_LIST = ['未定', '上田', '髙野', '長友', '高木'];
+    const STORAGE_KEY = 'event_tasks';
+
+    let tasks = [];
+    try {
+      tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch (e) {
+      tasks = [];
+    }
+
     let currentTab = 'all';
- 
-    function save() {
-      localStorage.setItem('event_tasks', JSON.stringify(tasks));
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
       render();
     }
+
     function setTab(tab) {
       currentTab = tab;
       render();
     }
- 
-    // ① 登録フォームのポップアップを開く関数
-    function openModal(isUrgent = false) {
-      // 期限の初期値を「現在時刻の2時間後」に自動設定
+
+    function openModal() {
       const now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset() + 120);
       const defaultDeadline = now.toISOString().slice(0, 16);
- 
+
       document.getElementById('modal-container').innerHTML = `
-<div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-<form onsubmit="addTask(event)" class="bg-white rounded-xl p-5 w-full max-w-md space-y-3">
-<h2 class="font-bold text-lg">新規タスク登録</h2>
-<div>
-<label class="block text-xs text-slate-500 mb-1">タスクタイトル</label>
-<input id="f-title" required placeholder="例：受付テントの設営" class="w-full border rounded p-2" />
-</div>
-<div>
-<label class="block text-xs text-slate-500 mb-1">担当者</label>
-<select id="f-assignee" class="w-full border rounded p-2">
-                ${STAFF.map(s => `<option value="${s}">${s}</option>`).join('')}
-</select>
-</div>
-<div>
-<label class="block text-xs text-slate-500 mb-1">期限</label>
-<input id="f-deadline" type="datetime-local" value="${defaultDeadline}" required class="w-full border rounded p-2" />
-</div>
-<div class="flex justify-end gap-2 pt-2">
-<button type="button" onclick="closeModal()" class="px-3 py-1.5 border rounded">キャンセル</button>
-<button type="submit" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">登録する</button>
-</div>
-</form>
-</div>`;
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <form onsubmit="addTask(event)" class="bg-white rounded-xl p-5 w-full max-w-md space-y-4 shadow-lg">
+            <h2 class="font-bold text-lg">新規タスク登録</h2>
+            <div>
+              <label for="f-title" class="block text-xs font-bold text-slate-600 mb-1">タイトル <span class="text-red-500">*</span></label>
+              <input id="f-title" required placeholder="例：受付テントの設営" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div>
+              <label for="f-assignee" class="block text-xs font-bold text-slate-600 mb-1">担当者</label>
+              <select id="f-assignee" class="w-full border rounded-lg p-2 text-sm bg-white">
+                ${STAFF_LIST.map(s => `<option value="${s}">${s}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="f-deadline" class="block text-xs font-bold text-slate-600 mb-1">期限（年月日） <span class="text-red-500">*</span></label>
+              <input id="f-deadline" type="datetime-local" value="${defaultDeadline}" required class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-3.5 py-1.5 border rounded-lg text-sm hover:bg-slate-50">キャンセル</button>
+              <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold">登録する</button>
+            </div>
+          </form>
+        </div>`;
     }
- 
-    // ② ポップアップを閉じる関数
+
     function closeModal() {
       document.getElementById('modal-container').innerHTML = '';
     }
- 
-    // ③ 入力された内容を配列に追加して保存する関数
+
     function addTask(e) {
-      e.preventDefault(); // フォーム送信時の画面リロードを止める
+      e.preventDefault();
+      const title = document.getElementById('f-title').value.trim();
+      const assignee = document.getElementById('f-assignee').value || '未定';
+      const deadline = document.getElementById('f-deadline').value;
+
+      if (!title || !deadline) return;
+
       tasks.push({
-        id: Date.now().toString(), // タスクを区別するための固有ID
-        title: document.getElementById('f-title').value,
-        assignee: document.getElementById('f-assignee').value,
-        deadline: document.getElementById('f-deadline').value,
-        priority: 3,      // タスク5で使う優先度（仮で3）
-        urgent: false,    // タスク8で使う急ぎフラグ（仮でfalse）
-        status: '未着手'  // 最初は必ず「未着手」
+        id: Date.now().toString(),
+        title: title,
+        assignee: assignee,
+        deadline: deadline,
+        status: '未着手'
       });
-      closeModal(); // フォームを閉じる
-      save();       // ブラウザ(localStorage)に保存して画面を更新
+
+      closeModal();
+      saveTasks();
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '期限未設定';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}年${m}月${day}日 ${hh}:${mm}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getDisplayTasks() {
+      const currentUser = document.getElementById('current-user').value;
+      const filtered = currentTab === 'mine'
+        ? tasks.filter(t => t.assignee === currentUser)
+        : tasks;
+
+      return [...filtered].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
     }
 
     function render() {
-      document.getElementById('app-content').innerHTML =
-        `<p class="text-slate-500">現在の登録タスク数: ${tasks.length} 件</p>`;
+      const tabAll = document.getElementById('tab-all');
+      const tabMine = document.getElementById('tab-mine');
+
+      if (currentTab === 'all') {
+        tabAll.className = 'px-4 py-1.5 rounded-lg text-sm font-bold bg-indigo-600 text-white transition';
+        tabMine.className = 'px-4 py-1.5 rounded-lg text-sm font-bold bg-white border text-slate-700 hover:bg-slate-100 transition';
+      } else {
+        tabAll.className = 'px-4 py-1.5 rounded-lg text-sm font-bold bg-white border text-slate-700 hover:bg-slate-100 transition';
+        tabMine.className = 'px-4 py-1.5 rounded-lg text-sm font-bold bg-indigo-600 text-white transition';
+      }
+
+      const list = getDisplayTasks();
+      const listContainer = document.getElementById('task-list');
+      document.getElementById('task-count').textContent = `表示件数: ${list.length} 件`;
+
+      if (list.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white border rounded-xl p-10 text-center text-slate-400">
+            <p class="text-sm font-bold">タスクがありません</p>
+          </div>`;
+        return;
+      }
+
+      listContainer.innerHTML = `
+        <div class="space-y-3">
+          ${list.map(t => `
+            <div class="bg-white border rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <p class="font-bold text-base text-slate-800">${escapeHtml(t.title)}</p>
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                  <span>担当者: <strong class="text-slate-700">${escapeHtml(t.assignee || '未定')}</strong></span>
+                  <span>期限: <strong class="text-slate-700">${formatDate(t.deadline)}</strong></span>
+                </div>
+              </div>
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border">
+                  ${escapeHtml(t.status || '未着手')}
+                </span>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
     }
+
     render();
-</script>
+  </script>
 </body>
 </html>
