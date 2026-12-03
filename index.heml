@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>イベント・模擬店運営タスク管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <!-- 9. 急ぎ通知バナー配置エリア -->
+  <div id="urgent-banner"></div>
+
+  <header class="bg-white border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <h1 class="font-bold text-lg">🎪 イベント運営タスク管理</h1>
+    <div class="flex items-center gap-2">
+      <!-- 2. 操作スタッフ切替 -->
+      <select id="current-user" onchange="render()" class="border rounded px-2 py-1 text-sm">
+        <option value="上田">操作: 上田</option>
+        <option value="髙野">操作: 髙野</option>
+        <option value="佐藤">操作: 佐藤</option>
+        <option value="鈴木">操作: 鈴木</option>
+      </select>
+      <!-- 8. 急ぎタスク即追加ボタン -->
+      <button onclick="openModal(true)" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm font-bold">
+        🚨 急ぎタスク即追加
+      </button>
+      <!-- 1. 通常タスク登録ボタン -->
+      <button onclick="openModal(false)" class="bg-indigo-600 text-white px-3 py-1.5 rounded text-sm font-bold">
+        ＋ 新規登録
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4">
+    <!-- タブ切替（2. 全体/自分、10. リーダービュー） -->
+    <div class="flex gap-2 mb-4 border-b pb-2">
+      <button onclick="setTab('all')" id="tab-all" class="px-3 py-1 rounded font-bold bg-indigo-600 text-white">全体一覧</button>
+      <button onclick="setTab('mine')" id="tab-mine" class="px-3 py-1 rounded font-bold bg-white border">自分の担当分</button>
+      <button onclick="setTab('leader')" id="tab-leader" class="px-3 py-1 rounded font-bold bg-white border">📊 リーダー全体ビュー</button>
+    </div>
+
+    <!-- メイン表示エリア -->
+    <div id="app-content"></div>
+  </main>
+
+  <!-- 登録モーダル配置エリア -->
+  <div id="modal-container"></div>
+
+  <script>
+    const STAFF = ['未定', '上田', '髙野', '佐藤', '鈴木'];
+    let tasks = JSON.parse(localStorage.getItem('event_tasks') || '[]');
+    let currentTab = 'all';
+
+    function save() {
+      localStorage.setItem('event_tasks', JSON.stringify(tasks));
+      render();
+    }
+    function setTab(tab) {
+      currentTab = tab;
+      render();
+    }
+  </script>
+</body>
+</html>
