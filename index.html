@@ -46,11 +46,11 @@
   <!-- 登録モーダル配置エリア -->
   <div id="modal-container"></div>
 
-  <script>
-    const STAFF = ['未定', '上田', '髙野', '高木', '長友'];
+ <script>
+    const STAFF = ['未定', '上田', '髙野', '佐藤', '鈴木'];
     let tasks = JSON.parse(localStorage.getItem('event_tasks') || '[]');
     let currentTab = 'all';
-
+ 
     function save() {
       localStorage.setItem('event_tasks', JSON.stringify(tasks));
       render();
@@ -59,14 +59,66 @@
       currentTab = tab;
       render();
     }
-
-    // ▼ ここに 1〜11 の関数を順番に追加していきます ▼
+ 
+    // ① 登録フォームのポップアップを開く関数
+    function openModal(isUrgent = false) {
+      // 期限の初期値を「現在時刻の2時間後」に自動設定
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset() + 120);
+      const defaultDeadline = now.toISOString().slice(0, 16);
+ 
+      document.getElementById('modal-container').innerHTML = `
+<div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+<form onsubmit="addTask(event)" class="bg-white rounded-xl p-5 w-full max-w-md space-y-3">
+<h2 class="font-bold text-lg">新規タスク登録</h2>
+<div>
+<label class="block text-xs text-slate-500 mb-1">タスクタイトル</label>
+<input id="f-title" required placeholder="例：受付テントの設営" class="w-full border rounded p-2" />
+</div>
+<div>
+<label class="block text-xs text-slate-500 mb-1">担当者</label>
+<select id="f-assignee" class="w-full border rounded p-2">
+                ${STAFF.map(s => `<option value="${s}">${s}</option>`).join('')}
+</select>
+</div>
+<div>
+<label class="block text-xs text-slate-500 mb-1">期限</label>
+<input id="f-deadline" type="datetime-local" value="${defaultDeadline}" required class="w-full border rounded p-2" />
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button type="button" onclick="closeModal()" class="px-3 py-1.5 border rounded">キャンセル</button>
+<button type="submit" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">登録する</button>
+</div>
+</form>
+</div>`;
+    }
+ 
+    // ② ポップアップを閉じる関数
+    function closeModal() {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+ 
+    // ③ 入力された内容を配列に追加して保存する関数
+    function addTask(e) {
+      e.preventDefault(); // フォーム送信時の画面リロードを止める
+      tasks.push({
+        id: Date.now().toString(), // タスクを区別するための固有ID
+        title: document.getElementById('f-title').value,
+        assignee: document.getElementById('f-assignee').value,
+        deadline: document.getElementById('f-deadline').value,
+        priority: 3,      // タスク5で使う優先度（仮で3）
+        urgent: false,    // タスク8で使う急ぎフラグ（仮でfalse）
+        status: '未着手'  // 最初は必ず「未着手」
+      });
+      closeModal(); // フォームを閉じる
+      save();       // ブラウザ(localStorage)に保存して画面を更新
+    }
 
     function render() {
       document.getElementById('app-content').innerHTML =
         `<p class="text-slate-500">現在の登録タスク数: ${tasks.length} 件</p>`;
     }
     render();
-  </script>
+</script>
 </body>
 </html>
