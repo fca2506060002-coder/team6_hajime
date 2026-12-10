@@ -192,6 +192,22 @@ body {
   color: #15803d;
 }
 
+.task-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-select {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: #fff;
+  color: #1e293b;
+  cursor: pointer;
+}
+
 /* 状態クラス（PB4・PB7・PB8でJSから付け外しする） */
 .task-card.is-overdue {
   border-color: #f87171;

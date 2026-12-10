@@ -11,6 +11,7 @@ const STATUS_BADGE = {
   '進行中': 'badge--doing',
   '完了': 'badge--done'
 };
+const STATUS_LIST = ['未着手', '進行中', '完了'];
 
 let tasks = [];
 try {
@@ -118,6 +119,17 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function changeTaskStatus(taskId, status) {
+  if (!STATUS_LIST.includes(status)) return;
+
+  const task = tasks.find(t => t.id === taskId);
+  if (!task || task.status === status) return;
+
+  task.status = status;
+  task.updatedAt = new Date().toISOString();
+  saveTasks();
+}
+
 function getDisplayTasks() {
   const currentUser = document.getElementById('current-user').value;
   const filtered = currentTab === 'mine'
@@ -141,7 +153,7 @@ function render() {
   }
 
   listContainer.innerHTML = list.map(t => `
-    <div class="task-card">
+    <div class="task-card" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
         <div class="task-meta">
@@ -149,8 +161,13 @@ function render() {
           <span>期限: <strong>${formatDate(t.deadline)}</strong></span>
         </div>
       </div>
-      <div>
+      <div class="task-card__actions">
         <span class="badge ${STATUS_BADGE[t.status] || ''}">${escapeHtml(t.status || '未着手')}</span>
+        <select class="status-select" data-id="${escapeHtml(t.id)}" aria-label="タスクの状態">
+          ${STATUS_LIST.map(status => `
+            <option value="${status}" ${(t.status || '未着手') === status ? 'selected' : ''}>${status}</option>
+          `).join('')}
+        </select>
       </div>
     </div>
   `).join('');
@@ -161,5 +178,9 @@ document.getElementById('current-user').addEventListener('change', render);
 document.getElementById('btn-new').addEventListener('click', openModal);
 document.getElementById('tab-all').addEventListener('click', () => setTab('all'));
 document.getElementById('tab-mine').addEventListener('click', () => setTab('mine'));
+document.getElementById('task-list').addEventListener('change', event => {
+  if (!event.target.classList.contains('status-select')) return;
+  changeTaskStatus(event.target.dataset.id, event.target.value);
+});
 
 render();
