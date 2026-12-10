@@ -23,6 +23,24 @@
   </header>
 
   <main class="main">
+    <section id="progress-view" class="progress-view" aria-label="進捗全体ビュー">
+      <div class="stat progress-stat">
+        <span>完了率</span>
+        <strong id="progress-rate">0%</strong>
+        <div class="progress-bar" aria-hidden="true">
+          <div id="progress-bar-inner" class="progress-bar__inner" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <span>期限超過</span>
+        <strong><span id="overdue-count">0</span> 件</strong>
+      </div>
+      <div class="stat">
+        <span>担当者未定</span>
+        <strong><span id="unassigned-count">0</span> 件</strong>
+      </div>
+    </section>
+
     <div class="toolbar">
       <div class="tabs" role="tablist">
         <button id="tab-all" class="tab is-active">全体</button>

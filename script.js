@@ -204,7 +204,27 @@ function getDisplayTasks() {
   });
 }
 
+function updateProgressView() {
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === '完了').length;
+  const completionRate = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const now = Date.now();
+  const overdue = tasks.filter(t => {
+    if (t.status === '完了' || !t.deadline) return false;
+    const deadline = new Date(t.deadline).getTime();
+    return Number.isFinite(deadline) && deadline < now;
+  }).length;
+  const unassigned = tasks.filter(t => !t.assignee || t.assignee === '未定').length;
+
+  document.getElementById('progress-rate').textContent = `${completionRate}%`;
+  document.getElementById('progress-bar-inner').style.width = `${completionRate}%`;
+  document.getElementById('overdue-count').textContent = String(overdue);
+  document.getElementById('unassigned-count').textContent = String(unassigned);
+}
+
 function render() {
+  updateProgressView();
+
   document.getElementById('tab-all').classList.toggle('is-active', currentTab === 'all');
   document.getElementById('tab-mine').classList.toggle('is-active', currentTab === 'mine');
 
