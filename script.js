@@ -58,6 +58,10 @@ function openModal() {
           <label for="f-deadline">期限（年月日） <span class="required">*</span></label>
           <input id="f-deadline" class="input" type="datetime-local" value="${defaultDeadlineValue()}" required />
         </div>
+        <div class="form-group">
+          <label for="f-priority">優先順位（小さいほど優先度が高い）</label>
+          <input id="f-priority" class="input" type="number" step="1" placeholder="例：1（未入力可）" />
+        </div>
         <div class="form-actions">
           <button type="button" id="btn-cancel" class="btn">キャンセル</button>
           <button type="submit" class="btn btn-primary">登録する</button>
@@ -78,8 +82,10 @@ function addTask(e) {
   const title = document.getElementById('f-title').value.trim();
   const assignee = document.getElementById('f-assignee').value || '未定';
   const deadline = document.getElementById('f-deadline').value;
+  const priorityValue = document.getElementById('f-priority').value.trim();
+  const priority = priorityValue === '' ? null : Number(priorityValue);
 
-  if (!title || !deadline) return;
+  if (!title || !deadline || (priority !== null && !Number.isFinite(priority))) return;
 
   const now = new Date().toISOString();
   tasks.push({
@@ -88,7 +94,7 @@ function addTask(e) {
     assignee: assignee,
     deadline: deadline,
     status: '未着手',
-    priority: null,   // PB6（優先順位）用：数値、未設定は null
+    priority: priority,
     urgent: false,    // PB8（急ぎタスク）用
     createdAt: now,
     updatedAt: now
@@ -124,7 +130,18 @@ function getDisplayTasks() {
     ? tasks.filter(t => t.assignee === currentUser)
     : tasks;
 
-  return [...filtered].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  return [...filtered].sort((a, b) => {
+    const aPriority = typeof a.priority === 'number' && Number.isFinite(a.priority) ? a.priority : null;
+    const bPriority = typeof b.priority === 'number' && Number.isFinite(b.priority) ? b.priority : null;
+
+    if (aPriority === null && bPriority !== null) return 1;
+    if (aPriority !== null && bPriority === null) return -1;
+    if (aPriority !== null && bPriority !== null && aPriority !== bPriority) {
+      return aPriority - bPriority;
+    }
+
+    return new Date(a.deadline) - new Date(b.deadline);
+  });
 }
 
 function render() {
@@ -141,12 +158,13 @@ function render() {
   }
 
   listContainer.innerHTML = list.map(t => `
-    <div class="task-card">
+    <div class="task-card" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
         <div class="task-meta">
           <span>担当者: <strong>${escapeHtml(t.assignee || '未定')}</strong></span>
           <span>期限: <strong>${formatDate(t.deadline)}</strong></span>
+          <span class="badge">優先順位: <strong>${typeof t.priority === 'number' && Number.isFinite(t.priority) ? t.priority : '未設定'}</strong></span>
         </div>
       </div>
       <div>
