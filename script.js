@@ -1,0 +1,165 @@
+// ========================================
+// イベント・模擬店運営タスク管理 ロジック
+// ========================================
+
+const STAFF_LIST = ['未定', '上田', '髙野', '長友', '高木'];
+const STORAGE_KEY = 'event_tasks';
+
+// 状態 → バッジの見た目クラス
+const STATUS_BADGE = {
+  '未着手': '',
+  '進行中': 'badge--doing',
+  '完了': 'badge--done'
+};
+
+let tasks = [];
+try {
+  tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+} catch (e) {
+  tasks = [];
+}
+
+let currentTab = 'all';
+
+function saveTasks() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  render();
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  render();
+}
+
+// datetime-local 用の初期値（2時間後の日時）
+function defaultDeadlineValue() {
+  const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function openModal() {
+  const container = document.getElementById('modal-container');
+  container.innerHTML = `
+    <div class="modal-overlay">
+      <form id="task-form" class="modal">
+        <h2 class="modal__title">新規タスク登録</h2>
+        <div class="form-group">
+          <label for="f-title">タイトル <span class="required">*</span></label>
+          <input id="f-title" class="input" required placeholder="例：受付テントの設営" />
+        </div>
+        <div class="form-group">
+          <label for="f-assignee">担当者</label>
+          <select id="f-assignee" class="input">
+            ${STAFF_LIST.map(s => `<option value="${s}">${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-deadline">期限（年月日） <span class="required">*</span></label>
+          <input id="f-deadline" class="input" type="datetime-local" value="${defaultDeadlineValue()}" required />
+        </div>
+        <div class="form-actions">
+          <button type="button" id="btn-cancel" class="btn">キャンセル</button>
+          <button type="submit" class="btn btn-primary">登録する</button>
+        </div>
+      </form>
+    </div>`;
+
+  document.getElementById('task-form').addEventListener('submit', addTask);
+  document.getElementById('btn-cancel').addEventListener('click', closeModal);
+}
+
+function closeModal() {
+  document.getElementById('modal-container').innerHTML = '';
+}
+
+function addTask(e) {
+  e.preventDefault();
+  const title = document.getElementById('f-title').value.trim();
+  const assignee = document.getElementById('f-assignee').value || '未定';
+  const deadline = document.getElementById('f-deadline').value;
+
+  if (!title || !deadline) return;
+
+  const now = new Date().toISOString();
+  tasks.push({
+    id: Date.now().toString(),
+    title: title,
+    assignee: assignee,
+    deadline: deadline,
+    status: '未着手',
+    priority: null,   // PB6（優先順位）用：数値、未設定は null
+    urgent: false,    // PB8（急ぎタスク）用
+    createdAt: now,
+    updatedAt: now
+  });
+
+  closeModal();
+  saveTasks();
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '期限未設定';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}年${m}月${day}日 ${hh}:${mm}`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getDisplayTasks() {
+  const currentUser = document.getElementById('current-user').value;
+  const filtered = currentTab === 'mine'
+    ? tasks.filter(t => t.assignee === currentUser)
+    : tasks;
+
+  return [...filtered].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+}
+
+function render() {
+  document.getElementById('tab-all').classList.toggle('is-active', currentTab === 'all');
+  document.getElementById('tab-mine').classList.toggle('is-active', currentTab === 'mine');
+
+  const list = getDisplayTasks();
+  const listContainer = document.getElementById('task-list');
+  document.getElementById('task-count').textContent = `表示件数: ${list.length} 件`;
+
+  if (list.length === 0) {
+    listContainer.innerHTML = `<div class="empty">タスクがありません</div>`;
+    return;
+  }
+
+  listContainer.innerHTML = list.map(t => `
+    <div class="task-card">
+      <div>
+        <p class="task-title">${escapeHtml(t.title)}</p>
+        <div class="task-meta">
+          <span>担当者: <strong>${escapeHtml(t.assignee || '未定')}</strong></span>
+          <span>期限: <strong>${formatDate(t.deadline)}</strong></span>
+        </div>
+      </div>
+      <div>
+        <span class="badge ${STATUS_BADGE[t.status] || ''}">${escapeHtml(t.status || '未着手')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---------- イベント登録 ----------
+document.getElementById('current-user').addEventListener('change', render);
+document.getElementById('btn-new').addEventListener('click', openModal);
+document.getElementById('tab-all').addEventListener('click', () => setTab('all'));
+document.getElementById('tab-mine').addEventListener('click', () => setTab('mine'));
+
+render();
