@@ -153,7 +153,7 @@ function render() {
   }
 
   listContainer.innerHTML = list.map(t => `
-    <div class="task-card" data-id="${escapeHtml(t.id)}">
+    <div class="task-card${t.assignee === '未定' ? ' is-unassigned' : ''}" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
         <div class="task-meta">
