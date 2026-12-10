@@ -209,6 +209,22 @@ body {
 }
 
 /* 状態クラス（PB4・PB7・PB8でJSから付け外しする） */
+.task-card.is-due-soon {
+  border-color: #ef4444;
+  background: #fef2f2;
+  border-width: 2px;
+  box-shadow: 0 0 0 1px #fecaca;
+}
+
+.task-card.is-due-soon .task-meta > span:nth-child(2) > strong.badge {
+  margin-left: 4px;
+  border: 2px solid #dc2626;
+  background: #dc2626;
+  color: #fff;
+  font-size: 14px;
+  padding: 6px 10px;
+}
+
 .task-card.is-overdue {
   border-color: #f87171;
   background: #fef2f2;

@@ -125,6 +125,54 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function getDeadlineInfo(task, now = new Date()) {
+  if (!task.deadline || task.status === '完了') {
+    return { state: '', warning: '' };
+  }
+
+  const deadline = new Date(task.deadline);
+  if (isNaN(deadline.getTime())) {
+    return { state: '', warning: '' };
+  }
+
+  const remainingMs = deadline.getTime() - now.getTime();
+  if (remainingMs < 0) {
+    return {
+      state: 'is-overdue',
+      warning: `${formatOverdueTime(-remainingMs)}超過`
+    };
+  }
+
+  if (remainingMs <= 24 * 60 * 60 * 1000) {
+    return {
+      state: 'is-due-soon',
+      warning: `あと${formatRemainingTime(remainingMs)}`
+    };
+  }
+
+  return { state: '', warning: '' };
+}
+
+function formatRemainingTime(remainingMs) {
+  const minutes = Math.ceil(remainingMs / (60 * 1000));
+  if (minutes < 60) return `${minutes}分`;
+
+  const hours = Math.ceil(minutes / 60);
+  if (hours < 24) return `${hours}時間`;
+
+  return '1日';
+}
+
+function formatOverdueTime(overdueMs) {
+  const minutes = Math.ceil(overdueMs / (60 * 1000));
+  if (minutes < 60) return `${minutes}分`;
+
+  const hours = Math.ceil(minutes / 60);
+  if (hours < 24) return `${hours}時間`;
+
+  return `${Math.ceil(hours / 24)}日`;
+}
+
 function changeTaskStatus(taskId, status) {
   if (!STATUS_LIST.includes(status)) return;
 
@@ -169,13 +217,20 @@ function render() {
     return;
   }
 
-  listContainer.innerHTML = list.map(t => `
-    <div class="task-card" data-id="${escapeHtml(t.id)}">
+  const now = new Date();
+  listContainer.innerHTML = list.map(t => {
+    const deadlineInfo = getDeadlineInfo(t, now);
+    const deadlineWarning = deadlineInfo.warning
+      ? `<strong class="badge">${escapeHtml(deadlineInfo.warning)}</strong>`
+      : '';
+
+    return `
+    <div class="task-card ${deadlineInfo.state}" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
         <div class="task-meta">
           <span>担当者: <strong>${escapeHtml(t.assignee || '未定')}</strong></span>
-          <span>期限: <strong>${formatDate(t.deadline)}</strong></span>
+          <span>期限: <strong>${formatDate(t.deadline)}</strong> ${deadlineWarning}</span>
           <span class="badge">優先順位: <strong>${typeof t.priority === 'number' && Number.isFinite(t.priority) ? t.priority : '未設定'}</strong></span>
         </div>
       </div>
@@ -187,8 +242,8 @@ function render() {
           `).join('')}
         </select>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
 // ---------- イベント登録 ----------
