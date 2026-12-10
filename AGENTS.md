@@ -63,6 +63,7 @@
 | task-list / task-card / task-title / task-meta | タスクカード | 実装済 |
 | badge / badge--doing / badge--done | 状態バッジ（進行中／完了） | 実装済 |
 | modal-overlay / modal / modal__title / form-group / form-actions / required / empty | モーダル・空表示 | 実装済 |
+| is-due-soon | 期限接近カード（警告） | PB4 |
 | is-overdue | 期限超過カード | PB4 |
 | is-unassigned | 担当者未定カード | PB7 |
 | is-urgent | 急ぎカード | PB8 |
@@ -78,5 +79,6 @@
 
 - カード内の要素からタスクを特定するときは `data-id` 属性にタスクIDを入れる（PB3・PB11共通）
 - 期限超過の定義：「期限 < 現在時刻 かつ 状態が『完了』でない」もの（PB4・PB5・PB10で共用）
+- 期限接近の定義：「現在時刻 ≦ 期限 ≦ 24時間後 かつ 状態が『完了』でない」もの（PB4。24時間は仮の値で、チームで最終決定する）
 - 表示の更新は必ず `render()` を通す。直接DOMを書き換えて済ませない
 - 状態の見た目はCSSクラスで切り替える（判定ロジックはJS、色はCSS）
