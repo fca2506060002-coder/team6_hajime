@@ -354,3 +354,49 @@ body {
   gap: 8px;
   padding-top: 8px;
 }
+
+/* PB9: 急ぎタスクの通知 */
+.btn-notify {
+  position: relative;
+}
+
+.notify-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 20px;
+  text-align: center;
+}
+
+.notify-list {
+  margin: 16px 0;
+  border: 2px solid #ef4444;
+  border-radius: 12px;
+  background: #fef2f2;
+  padding: 8px 16px;
+}
+
+.notify-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #fecaca;
+}
+
+.notify-item:last-child {
+  border-bottom: none;
+}
+
+.notify-item.is-unread {
+  font-weight: bold;
+}
