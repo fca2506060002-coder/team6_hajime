@@ -278,9 +278,42 @@ function renderNotify() {
     </div>`).join('');
 }
 
+function updateWorkloadView(now = new Date()) {
+  const workload = STAFF_LIST.map(assignee => {
+    const assignedTasks = tasks.filter(task => (task.assignee || '未定') === assignee);
+    const unfinishedTasks = assignedTasks.filter(task => task.status !== '完了');
+    const overdueCount = unfinishedTasks.filter(task =>
+      getDeadlineInfo(task, now).state === 'is-overdue'
+    ).length;
+
+    return {
+      assignee,
+      unfinishedCount: unfinishedTasks.length,
+      overdueCount
+    };
+  });
+  const maxUnfinishedCount = Math.max(0, ...workload.map(row => row.unfinishedCount));
+
+  document.querySelector('#workload-view > div').innerHTML = workload.map(row => {
+    const barWidth = maxUnfinishedCount === 0
+      ? 0
+      : Math.round((row.unfinishedCount / maxUnfinishedCount) * 100);
+
+    return `
+      <div class="workload-row">
+        <strong>${escapeHtml(row.assignee)}</strong>
+        <div class="workload-bar" role="img" aria-label="${escapeHtml(row.assignee)}: 未完了 ${row.unfinishedCount} 件">
+          <div class="workload-bar__inner" style="width: ${barWidth}%"></div>
+        </div>
+        <span>未完了 ${row.unfinishedCount} 件 / 期限超過 ${row.overdueCount} 件</span>
+      </div>`;
+  }).join('');
+}
+
 function render() {
   updateProgressView();
   renderNotify();
+  updateWorkloadView();
 
   document.getElementById('tab-all').classList.toggle('is-active', currentTab === 'all');
   document.getElementById('tab-mine').classList.toggle('is-active', currentTab === 'mine');
