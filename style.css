@@ -183,6 +183,61 @@ body {
   }
 }
 
+/* ---------- 担当者別負荷（PB10） ---------- */
+#workload-view {
+  margin-bottom: 24px;
+}
+
+#workload-view h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.workload-row {
+  display: grid;
+  grid-template-columns: 64px minmax(80px, 1fr) minmax(180px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-bottom: 0;
+  font-size: 12px;
+}
+
+.workload-row:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.workload-row:last-child {
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0 0 12px 12px;
+}
+
+.workload-bar {
+  height: 10px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+
+.workload-bar__inner {
+  height: 100%;
+  background: #4f46e5;
+  border-radius: 9999px;
+  transition: width 0.2s ease;
+}
+
+@media (max-width: 640px) {
+  .workload-row {
+    grid-template-columns: 52px minmax(50px, 1fr);
+  }
+
+  .workload-row > span {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- タスク一覧 ---------- */
 .task-list {
   display: flex;
