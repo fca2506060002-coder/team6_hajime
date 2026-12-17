@@ -316,6 +316,20 @@ body {
   cursor: pointer;
 }
 
+.btn-edit {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-edit:hover {
+  background: #f1f5f9;
+}
+
 /* 状態クラス（PB4・PB7・PB8でJSから付け外しする） */
 .task-card.is-due-soon {
   border-color: #ef4444;

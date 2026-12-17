@@ -44,44 +44,47 @@ function defaultDeadlineValue() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function openModal() {
+function openModal(taskId = null) {
+  const task = taskId === null ? null : tasks.find(t => t.id === taskId);
+  if (taskId !== null && !task) return;
+
   const container = document.getElementById('modal-container');
   container.innerHTML = `
     <div class="modal-overlay">
       <form id="task-form" class="modal">
-        <h2 class="modal__title">新規タスク登録</h2>
+        <h2 class="modal__title">${task ? 'タスク編集' : '新規タスク登録'}</h2>
         <div class="form-group">
           <label for="f-title">タイトル <span class="required">*</span></label>
-          <input id="f-title" class="input" required placeholder="例：受付テントの設営" />
+          <input id="f-title" class="input" required placeholder="例：受付テントの設営" value="${task ? escapeHtml(task.title) : ''}" />
         </div>
         <div class="form-group">
           <label for="f-assignee">担当者</label>
           <select id="f-assignee" class="input">
-            ${STAFF_LIST.map(s => `<option value="${s}">${s}</option>`).join('')}
+            ${STAFF_LIST.map(s => `<option value="${s}" ${(task ? task.assignee : '未定') === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
           <label for="f-deadline">期限（年月日） <span class="required">*</span></label>
-          <input id="f-deadline" class="input" type="datetime-local" value="${defaultDeadlineValue()}" required />
+          <input id="f-deadline" class="input" type="datetime-local" value="${escapeHtml(task ? task.deadline : defaultDeadlineValue())}" required />
         </div>
         <div class="form-group">
           <label for="f-priority">優先順位（小さいほど優先度が高い）</label>
-          <input id="f-priority" class="input" type="number" step="1" placeholder="例：1（未入力可）" />
+          <input id="f-priority" class="input" type="number" step="1" placeholder="例：1（未入力可）" value="${task && typeof task.priority === 'number' && Number.isFinite(task.priority) ? task.priority : ''}" />
         </div>
         <div class="form-group">
           <label for="f-urgent">
-            <input id="f-urgent" type="checkbox" />
+            <input id="f-urgent" type="checkbox" ${task && task.urgent ? 'checked' : ''} />
             急ぎ（優先順位によらず一番上に表示）
           </label>
         </div>
         <div class="form-actions">
           <button type="button" id="btn-cancel" class="btn">キャンセル</button>
-          <button type="submit" class="btn btn-primary">登録する</button>
+          <button type="submit" class="btn btn-primary">${task ? '保存する' : '登録する'}</button>
         </div>
       </form>
     </div>`;
 
-  document.getElementById('task-form').addEventListener('submit', addTask);
+  document.getElementById('task-form').addEventListener('submit', event => addTask(event, taskId));
   document.getElementById('btn-cancel').addEventListener('click', closeModal);
 }
 
@@ -89,7 +92,7 @@ function closeModal() {
   document.getElementById('modal-container').innerHTML = '';
 }
 
-function addTask(e) {
+function addTask(e, taskId = null) {
   e.preventDefault();
   const title = document.getElementById('f-title').value.trim();
   const assignee = document.getElementById('f-assignee').value || '未定';
@@ -101,17 +104,27 @@ function addTask(e) {
   if (!title || !deadline || (priority !== null && !Number.isFinite(priority))) return;
 
   const now = new Date().toISOString();
-  tasks.push({
-    id: Date.now().toString(),
+  const updatedFields = {
     title: title,
     assignee: assignee,
     deadline: deadline,
-    status: '未着手',
     priority: urgent ? null : priority,   // 急ぎタスクには優先順位を付けない
     urgent: urgent,    // PB8（急ぎタスク）用
-    createdAt: now,
     updatedAt: now
-  });
+  };
+
+  if (taskId === null) {
+    tasks.push({
+      ...updatedFields,
+      id: Date.now().toString(),
+      status: '未着手',
+      createdAt: now
+    });
+  } else {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    Object.assign(task, updatedFields);
+  }
 
   closeModal();
   saveTasks();
@@ -352,6 +365,7 @@ function render() {
             <option value="${status}" ${(t.status || '未着手') === status ? 'selected' : ''}>${status}</option>
           `).join('')}
         </select>
+        <button type="button" class="btn-edit" data-id="${escapeHtml(t.id)}">編集</button>
       </div>
     </div>`;
   }).join('');
@@ -375,6 +389,11 @@ document.getElementById('notify-list').addEventListener('click', event => {
 });
 document.getElementById('tab-all').addEventListener('click', () => setTab('all'));
 document.getElementById('tab-mine').addEventListener('click', () => setTab('mine'));
+document.getElementById('task-list').addEventListener('click', event => {
+  const editButton = event.target.closest('.btn-edit');
+  if (!editButton) return;
+  openModal(editButton.dataset.id);
+});
 document.getElementById('task-list').addEventListener('change', event => {
   if (!event.target.classList.contains('status-select')) return;
   changeTaskStatus(event.target.dataset.id, event.target.value);
