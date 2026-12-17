@@ -88,6 +88,52 @@ function openModal(taskId = null) {
   document.getElementById('btn-cancel').addEventListener('click', closeModal);
 }
 
+// PB8改善: 急ぎタスク専用の簡易登録（タイトルのみ）
+function openUrgentModal() {
+  const container = document.getElementById('modal-container');
+  container.innerHTML = `
+    <div class="modal-overlay">
+      <form id="urgent-form" class="modal">
+        <h2 class="modal__title">🚨 急ぎタスク追加</h2>
+        <div class="form-group">
+          <label for="f-urgent-title">タイトル <span class="required">*</span></label>
+          <input id="f-urgent-title" class="input" required placeholder="例：受付テントが倒れた" />
+        </div>
+        <p class="form-note">担当者は「未定」、期限は未設定で登録されます。あとから編集で埋めてください。</p>
+        <div class="form-actions">
+          <button type="button" id="btn-cancel" class="btn">キャンセル</button>
+          <button type="submit" class="btn btn-urgent">急ぎで登録する</button>
+        </div>
+      </form>
+    </div>`;
+
+  document.getElementById('urgent-form').addEventListener('submit', addUrgentTask);
+  document.getElementById('btn-cancel').addEventListener('click', closeModal);
+  document.getElementById('f-urgent-title').focus();
+}
+
+function addUrgentTask(e) {
+  e.preventDefault();
+  const title = document.getElementById('f-urgent-title').value.trim();
+  if (!title) return;
+
+  const now = new Date().toISOString();
+  tasks.push({
+    id: Date.now().toString(),
+    title: title,
+    assignee: '未定',
+    deadline: '',
+    status: '未着手',
+    priority: null,
+    urgent: true,
+    createdAt: now,
+    updatedAt: now
+  });
+
+  closeModal();
+  saveTasks();
+}
+
 function closeModal() {
   document.getElementById('modal-container').innerHTML = '';
 }
@@ -374,6 +420,7 @@ function render() {
 // ---------- イベント登録 ----------
 document.getElementById('current-user').addEventListener('change', render);
 document.getElementById('btn-new').addEventListener('click', openModal);
+document.getElementById('btn-urgent-new').addEventListener('click', openUrgentModal);
 document.getElementById('btn-notify').addEventListener('click', () => {
   notifyOpen = !notifyOpen;
   renderNotify();

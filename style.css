@@ -469,3 +469,21 @@ body {
 .notify-item.is-unread {
   font-weight: bold;
 }
+
+/* PB8改善: 急ぎタスク専用ボタン */
+.btn-urgent {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+  font-weight: bold;
+}
+
+.btn-urgent:hover {
+  background: #b91c1c;
+}
+
+.form-note {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0 0 16px;
+}
