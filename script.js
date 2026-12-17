@@ -420,7 +420,7 @@ function render() {
 
 // ---------- イベント登録 ----------
 document.getElementById('current-user').addEventListener('change', render);
-document.getElementById('btn-new').addEventListener('click', openModal);
+document.getElementById('btn-new').addEventListener('click', () => openModal());
 document.getElementById('btn-urgent-new').addEventListener('click', openUrgentModal);
 document.getElementById('btn-notify').addEventListener('click', () => {
   notifyOpen = !notifyOpen;
