@@ -357,6 +357,13 @@ body {
   background: #fefce8;
 }
 
+.task-card.is-unassigned .task-title + .badge {
+  margin-bottom: 8px;
+  border-color: #facc15;
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .task-card.is-urgent {
   border-color: #ef4444;
   border-width: 2px;

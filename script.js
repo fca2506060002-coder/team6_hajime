@@ -397,6 +397,7 @@ function render() {
     <div class="task-card ${deadlineInfo.state}${t.assignee === '未定' ? ' is-unassigned' : ''}${t.urgent ? ' is-urgent' : ''}" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
+        ${t.assignee === '未定' ? '<span class="badge">担当者を決めてください</span>' : ''}
         <div class="task-meta">
           <span>担当者: <strong>${escapeHtml(t.assignee || '未定')}</strong></span>
           <span>期限: <strong>${formatDate(t.deadline)}</strong> ${deadlineWarning}</span>
