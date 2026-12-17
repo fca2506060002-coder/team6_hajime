@@ -16,6 +16,10 @@ const STATUS_LIST = ['未着手', '進行中', '完了'];
 let tasks = [];
 try {
   tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  tasks = tasks.map(task => ({
+    ...task,
+    urgent: task.urgent === true
+  }));
 } catch (e) {
   tasks = [];
 }
@@ -63,6 +67,12 @@ function openModal() {
           <label for="f-priority">優先順位（小さいほど優先度が高い）</label>
           <input id="f-priority" class="input" type="number" step="1" placeholder="例：1（未入力可）" />
         </div>
+        <div class="form-group">
+          <label for="f-urgent">
+            <input id="f-urgent" type="checkbox" />
+            急ぎ（優先順位によらず一番上に表示）
+          </label>
+        </div>
         <div class="form-actions">
           <button type="button" id="btn-cancel" class="btn">キャンセル</button>
           <button type="submit" class="btn btn-primary">登録する</button>
@@ -83,6 +93,7 @@ function addTask(e) {
   const title = document.getElementById('f-title').value.trim();
   const assignee = document.getElementById('f-assignee').value || '未定';
   const deadline = document.getElementById('f-deadline').value;
+  const urgent = document.getElementById('f-urgent').checked;
   const priorityValue = document.getElementById('f-priority').value.trim();
   const priority = priorityValue === '' ? null : Number(priorityValue);
 
@@ -95,8 +106,8 @@ function addTask(e) {
     assignee: assignee,
     deadline: deadline,
     status: '未着手',
-    priority: priority,
-    urgent: false,    // PB8（急ぎタスク）用
+    priority: urgent ? null : priority,   // 急ぎタスクには優先順位を付けない
+    urgent: urgent,    // PB8（急ぎタスク）用
     createdAt: now,
     updatedAt: now
   });
@@ -191,6 +202,9 @@ function getDisplayTasks() {
     : tasks;
 
   return [...filtered].sort((a, b) => {
+    // 急ぎタスクは優先順位によらず強制的に一番上
+    if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+
     const aPriority = typeof a.priority === 'number' && Number.isFinite(a.priority) ? a.priority : null;
     const bPriority = typeof b.priority === 'number' && Number.isFinite(b.priority) ? b.priority : null;
 
@@ -245,7 +259,7 @@ function render() {
       : '';
 
     return `
-    <div class="task-card ${deadlineInfo.state}" data-id="${escapeHtml(t.id)}">
+    <div class="task-card ${deadlineInfo.state}${t.assignee === '未定' ? ' is-unassigned' : ''}${t.urgent ? ' is-urgent' : ''}" data-id="${escapeHtml(t.id)}">
       <div>
         <p class="task-title">${escapeHtml(t.title)}</p>
         <div class="task-meta">
@@ -255,6 +269,7 @@ function render() {
         </div>
       </div>
       <div class="task-card__actions">
+        ${t.urgent ? '<span class="badge">急ぎ</span>' : ''}
         <span class="badge ${STATUS_BADGE[t.status] || ''}">${escapeHtml(t.status || '未着手')}</span>
         <select class="status-select" data-id="${escapeHtml(t.id)}" aria-label="タスクの状態">
           ${STATUS_LIST.map(status => `
