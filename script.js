@@ -4,6 +4,7 @@
 
 const STAFF_LIST = ['未定', '上田', '髙野', '長友', '高木'];
 const STORAGE_KEY = 'event_tasks';
+const NOTIFY_READ_KEY = 'event_tasks_notify_read';
 
 // 状態 → バッジの見た目クラス
 const STATUS_BADGE = {
@@ -236,8 +237,50 @@ function updateProgressView() {
   document.getElementById('unassigned-count').textContent = String(unassigned);
 }
 
+// ---------- PB9: 急ぎタスクの通知 ----------
+let notifyReadIds = [];
+try {
+  notifyReadIds = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
+} catch (e) {
+  notifyReadIds = [];
+}
+let notifyOpen = false;
+
+function getUrgentTasks() {
+  return tasks.filter(t => t.urgent === true && t.status !== '完了');
+}
+
+function saveNotifyRead() {
+  localStorage.setItem(NOTIFY_READ_KEY, JSON.stringify(notifyReadIds));
+}
+
+function renderNotify() {
+  const urgentTasks = getUrgentTasks();
+  const unread = urgentTasks.filter(t => !notifyReadIds.includes(t.id));
+  const badge = document.getElementById('notify-badge');
+  badge.textContent = String(unread.length);
+  badge.hidden = unread.length === 0;
+
+  const list = document.getElementById('notify-list');
+  list.hidden = !notifyOpen;
+  if (!notifyOpen) return;
+
+  if (urgentTasks.length === 0) {
+    list.innerHTML = '<div class="notify-item">急ぎタスクはありません</div>';
+    return;
+  }
+
+  list.innerHTML = urgentTasks.map(t => `
+    <div class="notify-item${notifyReadIds.includes(t.id) ? '' : ' is-unread'}" data-id="${escapeHtml(t.id)}">
+      <span>🚨 急ぎ: <strong>${escapeHtml(t.title)}</strong>
+        （担当者: ${escapeHtml(t.assignee || '未定')} / 期限: ${formatDate(t.deadline)}）</span>
+      ${notifyReadIds.includes(t.id) ? '' : '<button type="button" class="btn btn-notify-read">確認</button>'}
+    </div>`).join('');
+}
+
 function render() {
   updateProgressView();
+  renderNotify();
 
   document.getElementById('tab-all').classList.toggle('is-active', currentTab === 'all');
   document.getElementById('tab-mine').classList.toggle('is-active', currentTab === 'mine');
@@ -284,6 +327,19 @@ function render() {
 // ---------- イベント登録 ----------
 document.getElementById('current-user').addEventListener('change', render);
 document.getElementById('btn-new').addEventListener('click', openModal);
+document.getElementById('btn-notify').addEventListener('click', () => {
+  notifyOpen = !notifyOpen;
+  renderNotify();
+});
+document.getElementById('notify-list').addEventListener('click', event => {
+  const item = event.target.closest('.notify-item');
+  if (!item || !event.target.classList.contains('btn-notify-read')) return;
+  if (!notifyReadIds.includes(item.dataset.id)) {
+    notifyReadIds.push(item.dataset.id);
+    saveNotifyRead();
+  }
+  renderNotify();
+});
 document.getElementById('tab-all').addEventListener('click', () => setTab('all'));
 document.getElementById('tab-mine').addEventListener('click', () => setTab('mine'));
 document.getElementById('task-list').addEventListener('change', event => {

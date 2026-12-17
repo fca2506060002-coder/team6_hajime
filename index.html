@@ -18,6 +18,9 @@
         <option value="長友">長友</option>
         <option value="高木">高木</option>
       </select>
+      <button id="btn-notify" class="btn btn-notify" aria-label="急ぎタスクの通知">
+        🔔<span id="notify-badge" class="notify-badge" hidden>0</span>
+      </button>
       <button id="btn-new" class="btn btn-primary">＋ 新規登録</button>
     </div>
   </header>
@@ -40,6 +43,8 @@
         <strong><span id="unassigned-count">0</span> 件</strong>
       </div>
     </section>
+
+    <section id="notify-list" class="notify-list" aria-label="急ぎタスクの通知一覧" hidden></section>
 
     <div class="toolbar">
       <div class="tabs" role="tablist">
